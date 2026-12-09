@@ -1,11 +1,11 @@
+using Microsoft.Data.SqlClient;
 using RetoPedidos.Models;
 namespace RetoPedidos.Repositories;
 
 public class PedidoRepository : IPedidoRepository
 {
     private readonly string _connectionString;
-
-    public PedidoRepository(string connectionString)
+    public PedidoRepository(string connectionString) 
     {
         _connectionString = connectionString;
     }
@@ -20,9 +20,36 @@ public class PedidoRepository : IPedidoRepository
         throw new NotImplementedException();
     }
 
-    public Task<List<Pedido>> GetAllAsync()
+    public async Task<List<Pedido>> GetAllAsync()
     {
-        throw new NotImplementedException();
+        var pedidos = new List<Pedido>();
+
+        using (var connection = new SqlConnection(_connectionString))
+        {
+            await connection.OpenAsync();
+
+            string query = "SELECT Id, Cliente, Importe, Cantidad FROM Pedidos";
+            using (var command = new SqlCommand(query, connection))
+            {
+                using (var reader = await command.ExecuteReaderAsync())
+                {
+                    while (await reader.ReadAsync())
+                    {
+                        var pedido = new Pedido
+                        {
+                            Id = reader.GetInt32(0),
+                            Cliente = reader.GetString(1),
+                            Importe = reader.GetDecimal(2),
+                            Cantidad = reader.GetInt32(3)
+                            
+                        };
+
+                        pedidos.Add(pedido);
+                    }
+                }
+            }
+        }
+        return pedidos;
     }
 
     public Task<List<Pedido>> GetByClienteAsync(string cliente)
